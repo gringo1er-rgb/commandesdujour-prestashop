@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<module>
+    <name><![CDATA[commandesdujour]]></name>
+    <displayName><![CDATA[Commandes du jour]]></displayName>
+    <version><![CDATA[1.3.0]]></version>
+    <description><![CDATA[Cockpit mobile : administrez les commandes et clients du jour depuis une application Android.]]></description>
+    <author><![CDATA[Hervé D]]></author>
+    <tab><![CDATA[administration]]></tab>
+    <confirmUninstall><![CDATA[Désinstaller ce module ? Le token API sera révoqué et l'application mobile ne pourra plus se connecter.]]></confirmUninstall>
+    <is_configurable>1</is_configurable>
+    <need_instance>0</need_instance>
+    <ps_versions_compliancy>
+        <min>9.0.0</min>
+        <max>9.99.99</max>
+    </ps_versions_compliancy>
+</module>
