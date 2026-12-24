@@ -17,7 +17,7 @@ class CommandesDuJour extends Module
     {
         $this->name = 'commandesdujour';
         $this->tab = 'administration';
-        $this->version = '1.3.0';
+        $this->version = '1.4.0';
         $this->author = 'Hervé D';
         $this->need_instance = 0;
         $this->ps_versions_compliancy = ['min' => '9.0.0', 'max' => _PS_VERSION_];
