@@ -57,6 +57,9 @@ class CommandesDuJourApiModuleFrontController extends ModuleFrontController
             case 'search':
                 $this->actionSearch();
                 break;
+            case 'invoice':
+                $this->actionInvoice();
+                break;
             default:
                 $this->respond(['ok' => false, 'error' => 'bad_request', 'message' => 'Action inconnue : ' . $action], 400);
         }
@@ -293,6 +296,7 @@ class CommandesDuJourApiModuleFrontController extends ModuleFrontController
 
         $currency = Currency::getCurrencyInstance((int) $order->id_currency);
         $delivery = $this->addressData((int) $order->id_address_delivery);
+        $invoiceMeta = $this->invoiceMetadata($order);
 
         $this->respond([
             'ok' => true,
@@ -310,6 +314,9 @@ class CommandesDuJourApiModuleFrontController extends ModuleFrontController
                 'currency' => $currency->iso_code,
                 'note' => (string) $order->note,
                 'carrier' => (string) $this->carrierName((int) $order->id_carrier),
+                'has_invoice' => $invoiceMeta['has_invoice'],
+                'invoice_number' => $invoiceMeta['invoice_number'],
+                'invoice_date' => $invoiceMeta['invoice_date'],
                 'customer' => Validate::isLoadedObject($customer) ? [
                     'id_customer' => (int) $customer->id,
                     'firstname' => (string) $customer->firstname,
@@ -472,9 +479,105 @@ class CommandesDuJourApiModuleFrontController extends ModuleFrontController
         $this->respond(['ok' => true, 'q' => $q, 'orders' => $orders, 'customers' => $customers]);
     }
 
+    private function actionInvoice()
+    {
+        $idOrder = (int) Tools::getValue('id_order');
+        if ($idOrder <= 0) {
+            $this->respond(['ok' => false, 'error' => 'bad_request', 'message' => 'id_order requis.'], 400);
+        }
+
+        $order = new Order($idOrder);
+        if (!Validate::isLoadedObject($order)) {
+            $this->respond(['ok' => false, 'error' => 'not_found', 'message' => 'Commande introuvable.'], 404);
+        }
+
+        if (!$order->hasInvoice()) {
+            $this->respond([
+                'ok' => false,
+                'error' => 'no_invoice',
+                'message' => 'Aucune facture n\'est encore générée pour cette commande.',
+            ], 404);
+        }
+
+        $invoices = $order->getInvoicesCollection();
+        if (!$invoices || count($invoices) === 0) {
+            $this->respond([
+                'ok' => false,
+                'error' => 'no_invoice',
+                'message' => 'Aucune facture disponible pour cette commande.',
+            ], 404);
+        }
+
+        $smarty = $this->context->smarty ?: Context::getContext()->smarty;
+        $pdf = new PDF($invoices, PDF::TEMPLATE_INVOICE, $smarty);
+        $pdfBinary = $pdf->render(false);
+
+        if (!is_string($pdfBinary) || strncmp($pdfBinary, '%PDF', 4) !== 0) {
+            $this->respond([
+                'ok' => false,
+                'error' => 'pdf_error',
+                'message' => 'Impossible de générer le PDF de la facture.',
+            ], 500);
+        }
+
+        $meta = $this->invoiceMetadata($order);
+        $rawLabel = $meta['invoice_number'] !== ''
+            ? $meta['invoice_number']
+            : ($order->reference !== '' ? (string) $order->reference : 'commande-' . (int) $order->id);
+        $safeLabel = preg_replace('/[^A-Za-z0-9._-]+/', '-', trim($rawLabel, "# \t\n\r\0\x0B"));
+        $safeLabel = trim((string) $safeLabel, '-');
+        if ($safeLabel === '') {
+            $safeLabel = 'commande-' . (int) $order->id;
+        }
+        $filename = 'facture-' . $safeLabel . '.pdf';
+
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+
+        http_response_code(200);
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+        header('Content-Length: ' . strlen($pdfBinary));
+        header('Cache-Control: no-store');
+        echo $pdfBinary;
+        exit;
+    }
+
     // ------------------------------------------------------------------
     // Helpers
     // ------------------------------------------------------------------
+
+    private function invoiceMetadata(Order $order)
+    {
+        $hasInvoice = (bool) $order->hasInvoice();
+        $invoiceNumber = '';
+        $invoiceDate = '';
+
+        if ($hasInvoice) {
+            $invoices = $order->getInvoicesCollection();
+            if ($invoices && count($invoices) > 0) {
+                $first = $invoices->getFirst();
+                if ($first instanceof OrderInvoice) {
+                    if (method_exists($first, 'getInvoiceNumberFormatted')) {
+                        $invoiceNumber = (string) $first->getInvoiceNumberFormatted($this->idLang, (int) $order->id_shop);
+                    } elseif ((int) $first->number > 0) {
+                        $invoiceNumber = sprintf('%06d', (int) $first->number);
+                    }
+                    $invoiceDate = (string) $first->date_add;
+                }
+            }
+            if ($invoiceNumber === '' && (int) $order->invoice_number > 0) {
+                $invoiceNumber = sprintf('%06d', (int) $order->invoice_number);
+            }
+        }
+
+        return [
+            'has_invoice' => $hasInvoice,
+            'invoice_number' => $invoiceNumber,
+            'invoice_date' => $invoiceDate,
+        ];
+    }
 
     private function dayRange()
     {

@@ -4,6 +4,7 @@
 depuis l'app Android [CommandesDuJour-Android](https://github.com/gringo1er-rgb/commandesdujour-android).
 
 - API JSON protégée par token SHA-256 (page BO *Vendre → Commandes du jour*)
+- **Téléchargement de facture PDF (v1.5.0)** : nouvel endpoint authentifié `action=invoice&id_order=<id>` renvoyant le PDF officiel généré par PrestaShop, + métadonnées `has_invoice` / `invoice_number` dans `action=order`
 - **Connexion rapide par QR code (v1.4.0)** : lors de la génération d'un token, un QR code SVG est généré **100 % localement** (aucun service tiers) pour appairer l'application Android en un scan
 - Commandes du jour, clients du jour, détail commande, changement de statut, recherche
 - Total TTC réellement payé : jour et mois de la date consultée
