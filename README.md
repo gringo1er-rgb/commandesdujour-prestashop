@@ -10,6 +10,14 @@ depuis l'app Android [CommandesDuJour-Android](https://github.com/gringo1er-rgb/
 - Total TTC réellement payé : jour et mois de la date consultée
 - Compatible PrestaShop 9.0 → 9.2+ (testé sur 9.2.1), aucune table ajoutée
 
+## Aperçu dans le back-office PrestaShop 9
+
+![Connexion rapide par QR code — Commandes du jour PrestaShop 9](docs/screenshots/bo-qr-code.jpg)
+
+| Configuration & état du token SHA-256 | Fiche module & endpoints API JSON / PDF |
+| :---: | :---: |
+| ![Configuration Commandes du jour PrestaShop 9](docs/screenshots/bo-configuration.jpg) | ![Module et API Commandes du jour PrestaShop 9](docs/screenshots/bo-module-api.jpg) |
+
 ## Installation
 1. Télécharger le zip de la dernière release et l'installer depuis le BO (Modules → Installez un module).
 2. Ouvrir *Vendre → Commandes du jour* et cliquer sur **Générer un nouveau token (QR code)**.
